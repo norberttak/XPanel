@@ -76,6 +76,28 @@ $ cmake --install build
 
 Copy or link the `/tmp/xpanel-install/XPanel` directory into the X-Plane plugin folder.
 
+# Config Creator
+The *XPanel > Config Creator* menu item opens a window that helps to find the datarefs and commands for the panel elements. It needs X-Plane 12.
+
+1. Open the window and wait a few seconds. Datarefs that change on their own (time, position, ...) are ignored from now on.
+2. Use the `<` and `>` buttons to select the device, the type (`button`, `light`, `display` or `multi_display`) and the element. For `multi_display` also select the switch position (*Select*) the line belongs to.
+3. Press *Start Capture*, operate the control in the cockpit, press *Stop Capture*. *Clear* empties the list of captured datarefs.
+4. Click the command or dataref in the list that belongs to the element. The generated config is shown in the lower text area.
+5. Repeat for the other elements, then press *Save*.
+
+What is generated for the selected dataref:
+
+| Type | Generated config | What to do while capturing |
+| ---- | ---------------- | -------------------------- |
+| button | a command: `on_push` `begin` and `on_release` `end`; a dataref: `on_push` with the new value | operate the control once |
+| light | `trigger_lit` with the new value, `trigger_unlit` with the old value | make the lamp turn **on** |
+| display | `line` | turn the knob that changes the value |
+| multi_display | `line` with `on_select` | turn the knob that changes the value |
+
+Select the type before you press *Stop Capture*: for buttons and lights a dataref that changed many times is treated as noise and not listed.
+
+*Save* writes the config into the plugin's `configs` folder (replacing the file that already matches the aircraft, or creating `<aircraft>.ini`). An existing file is first copied to `<name>.ini.bak-<date>-<time>`. Anything else (`on_release`, display options, ...) has to be added by hand. Commands are captured for buttons only and listed first. X-Plane can't list its commands, so the Config Creator takes the names from `Resources/plugins/Commands.txt` and from the manipulators in the aircraft's `.obj` files. A command an aircraft plugin defines in neither place is not found. The first *Start Capture* for an aircraft can take a moment while these files are read.
+
 # Configuration
 ## Config options general description
 The configuration file format is _similar_ to the ini file format. It is divided into sections. A section can have properties. A section is marked by square brackets ([ ]). Every section shall have a unique id.
@@ -1020,4 +1042,3 @@ end
 
 # Trouble shooting {#trouble-shooting}
 Xpanel plugin has log mechnism to put log messages into XPlane's main log. Every error detected by the plugin will be put into the main log file (c:\X-Plane12\log.txt in my setup).
-

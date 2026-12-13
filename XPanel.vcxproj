@@ -194,6 +194,7 @@
     <ClCompile Include="src\devices\trc-1000\TRC1000PFD.cpp" />
     <ClCompile Include="src\devices\trc-1000\TRC1000Audio.cpp" />
     <ClCompile Include="src\log-message-window\MessageWindow.cpp" />
+    <ClCompile Include="src\config-creator\ConfigCreator.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\core\AgeingCounter.h" />
@@ -225,6 +226,7 @@
     <ClInclude Include="src\devices\trc-1000\TRC1000.h" />
     <ClInclude Include="src\devices\trc-1000\TRC1000Audio.h" />
     <ClInclude Include="src\log-message-window\MessageWindow.h" />
+    <ClInclude Include="src\config-creator\ConfigCreator.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

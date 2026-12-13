@@ -219,6 +219,8 @@ xcopy /y /d "$(SolutionDir)3rdparty\FIP-SDK\fonts\fip-fonts.bmp" "$(OutDir)"
     <ClCompile Include="mock_xplane.cpp" />
     <ClCompile Include="mock_xplane_display.cpp" />
     <ClCompile Include="test_ageing_counter.cpp" />
+    <ClCompile Include="test_config_creator.cpp" />
+    <ClCompile Include="..\src\config-creator\ConfigCreator.cpp" />
     <ClCompile Include="test_arduino_home.cpp" />
     <ClCompile Include="test_config_parser.cpp" />
     <ClCompile Include="test_dynamic_speed.cpp" />
@@ -227,6 +229,7 @@ xcopy /y /d "$(SolutionDir)3rdparty\FIP-SDK\fonts\fip-fonts.bmp" "$(OutDir)"
     <ClCompile Include="test_log_window.cpp" />
     <ClCompile Include="test_lua.cpp" />
     <ClCompile Include="test_multi_panel.cpp" />
+    <ClCompile Include="test_multi_panel_plain_display.cpp" />
     <ClCompile Include="test_radio_panel.cpp" />
     <ClCompile Include="test_trc1000_audio.cpp" />
     <ClCompile Include="test_trc1000_pfd.cpp" />

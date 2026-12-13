@@ -442,3 +442,12 @@ void test_flight_loop(Device* dev)
 	// process button push/release events
 	ActionQueue::get_instance()->activate_actions_in_queue();
 }
+// XPLM400 dataref enumeration used by the Config Creator: the mock sim has no datarefs
+int XPLMCountDataRefs(void) { return 0; }
+void XPLMGetDataRefsByIndex(int, int, XPLMDataRef*) {}
+void XPLMGetDataRefInfo(XPLMDataRef, XPLMDataRefInfo_t*) {}
+
+// used by the Config Creator to collect and watch commands
+void XPLMGetSystemPath(char* out_path) { out_path[0] = 0; }
+void XPLMRegisterCommandHandler(XPLMCommandRef, XPLMCommandCallback_f, int, void*) {}
+void XPLMUnregisterCommandHandler(XPLMCommandRef, XPLMCommandCallback_f, int, void*) {}
