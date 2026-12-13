@@ -107,6 +107,13 @@ public:
 	~Device();
 	int get_stored_button_state(std::string button_name);
 	TriggerType get_stored_light_state(std::string light_name);
+	std::vector<std::string> get_button_names()
+	{
+		std::vector<std::string> names;
+		for (auto& b : selectors) names.push_back(b.config_name);
+		for (auto& b : buttons) names.push_back(b.config_name);
+		return names;
+	}
 	ClassConfiguration& get_config()
 	{
 		return config;

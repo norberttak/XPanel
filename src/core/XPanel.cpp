@@ -27,6 +27,7 @@
 #include "core/ConfigParser.h"
 #include "core/Action.h"
 #include "fip/FIPDevice.h"
+#include "config-creator/ConfigCreator.h"
 #include "trc-1000/TRC1000PFD.h"
 #include "trc-1000/TRC1000Audio.h"
 #include "core/LuaHelper.h"
@@ -92,10 +93,12 @@ void menu_handler(void*, void*);
 MessageWindow* msg_window = NULL;
 
 typedef enum {
-	MENU_ITEM_RELOAD = 0
+	MENU_ITEM_RELOAD = 0,
+	MENU_ITEM_CONFIG_CREATOR = 1
 } MenuItemType;
 
 MenuItemType menu_item_reload = MenuItemType::MENU_ITEM_RELOAD;
+MenuItemType menu_item_config_creator = MenuItemType::MENU_ITEM_CONFIG_CREATOR;
 
 PLUGIN_API int XPluginStart(
 	char* outName,
@@ -118,6 +121,7 @@ PLUGIN_API int XPluginStart(
 	g_menu_container_idx = XPLMAppendMenuItem(XPLMFindPluginsMenu(), "XPanel", 0, 0);
 	g_menu_id = XPLMCreateMenu("XPanel Plugin", XPLMFindPluginsMenu(), g_menu_container_idx, menu_handler, NULL);
 	XPLMAppendMenuItem(g_menu_id, "Reload Plugin", (void*)&menu_item_reload, 1);
+	XPLMAppendMenuItem(g_menu_id, "Config Creator", (void*)&menu_item_config_creator, 1);
 
 	XPLMRegisterFlightLoopCallback(error_display_callback, ERROR_DISPLAY_TIME_PERIOD, NULL);
 
@@ -555,6 +559,9 @@ void menu_handler(void*, void* in_item_ref)
 		if (init_and_start_xpanel_plugin() != EXIT_SUCCESS)
 			Logger(TLogLevel::logERROR) << "Plugin reload error" << std::endl;
 		Logger(TLogLevel::logTRACE) << "Reload plugin done" << std::endl;
+		break;
+	case MenuItemType::MENU_ITEM_CONFIG_CREATOR:
+		ConfigCreator::instance().show();
 		break;
 	default:
 		//

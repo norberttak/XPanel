@@ -303,3 +303,4 @@ extern void       XPGetWidgetGeometry(
 	if (outBottom)
 		*outBottom = 620;
 }
+extern void XPSetWidgetDescriptor(XPWidgetID, const char*) {}

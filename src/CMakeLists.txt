@@ -32,6 +32,7 @@ add_library(xpanel SHARED
     core/XPanel.cpp
     core/GenericScreen.cpp
     log-message-window/MessageWindow.cpp
+    config-creator/ConfigCreator.cpp
     devices/arduino-homecockpit/ArduinoHomeCockpit.cpp
     devices/saitek-multi/SaitekMultiPanel.cpp
     devices/saitek-radio/SaitekRadioPanel.cpp
@@ -48,7 +49,7 @@ add_library(xpanel SHARED
     devices/trc-1000/TRC1000Audio.cpp
 )
 
-target_include_directories(xpanel PRIVATE ./ core devices config-ui ../3rdparty/hidapi)
+target_include_directories(xpanel PRIVATE ./ core devices config-creator config-ui ../3rdparty/hidapi)
 
 if (UNIX AND NOT APPLE)
     include(FindPkgConfig)

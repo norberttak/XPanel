@@ -76,6 +76,17 @@ $ cmake --install build
 
 Copy or link the `/tmp/xpanel-install/XPanel` directory into the X-Plane plugin folder.
 
+# Config Creator
+The *XPanel > Config Creator* menu item opens a window that helps to find the datarefs for a button. It needs X-Plane 12.
+
+1. Open the window and wait a few seconds. Datarefs that change on their own (time, position, ...) are ignored from now on.
+2. Select the device and the panel button with the `<` and `>` buttons.
+3. Press *Start Capture*, operate the control in the cockpit once, press *Stop Capture*.
+4. Click the dataref in the list that belongs to the control. The generated config is shown in the lower text area.
+5. Repeat for the other buttons, then press *Save*.
+
+*Save* writes the config into the plugin's `configs` folder (replacing the file that already matches the aircraft, or creating `<aircraft>.ini`). An existing file is first copied to `<name>.ini.bak-<date>-<time>`. Only the `on_push` action with the new dataref value is generated; edit the rest by hand. Commands are not captured yet.
+
 # Configuration
 ## Config options general description
 The configuration file format is _similar_ to the ini file format. It is divided into sections. A section can have properties. A section is marked by square brackets ([ ]). Every section shall have a unique id.
@@ -1020,4 +1031,3 @@ end
 
 # Trouble shooting {#trouble-shooting}
 Xpanel plugin has log mechnism to put log messages into XPlane's main log. Every error detected by the plugin will be put into the main log file (c:\X-Plane12\log.txt in my setup).
-

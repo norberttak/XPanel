@@ -14,6 +14,7 @@ set(XPANEL_TEST_SRCS
     ../src/core/UsbHidDevice.cpp
     ../src/core/XPanel.cpp
     ../src/log-message-window/MessageWindow.cpp
+    ../src/config-creator/ConfigCreator.cpp
     ../src/devices/arduino-homecockpit/ArduinoHomeCockpit.cpp
     ../src/devices/saitek-multi/SaitekMultiPanel.cpp
     ../src/devices/saitek-radio/SaitekRadioPanel.cpp
@@ -35,6 +36,7 @@ set(XPANEL_TEST_SRCS
     test_ageing_counter.cpp
     test_arduino_home.cpp
     test_config_parser.cpp
+    test_config_creator.cpp
     test_dynamic_speed.cpp
     test_generic_display.cpp
     test_log_window.cpp
@@ -55,6 +57,7 @@ target_include_directories(xpanel_tests PRIVATE
     ../src
     ../src/core
     ../src/devices
+    ../src/config-creator
     ../3rdparty/hidapi
     ../3rdparty/SDK/CHeaders/XPLM
     ../3rdparty/SDK/CHeaders/Widgets
@@ -93,6 +96,7 @@ file(COPY ${CMAKE_SOURCE_DIR}/3rdparty/FIP-SDK/fonts/fip-fonts.bmp DESTINATION $
 set(_test_wd ${CMAKE_CURRENT_BINARY_DIR})
 add_test(NAME test_ageing_counter    COMMAND xpanel_tests --test-suite=test_ageing_counter       WORKING_DIRECTORY ${_test_wd})
 add_test(NAME test_arduino_home      COMMAND xpanel_tests --test-suite=test_arduino_home_panel   WORKING_DIRECTORY ${_test_wd})
+add_test(NAME test_config_creator    COMMAND xpanel_tests --test-suite=test_config_creator       WORKING_DIRECTORY ${_test_wd})
 add_test(NAME test_config_parser     COMMAND xpanel_tests --test-suite=test_config               WORKING_DIRECTORY ${_test_wd})
 add_test(NAME test_dynamic_speed     COMMAND xpanel_tests --test-suite=test_dynamic_speed        WORKING_DIRECTORY ${_test_wd})
 add_test(NAME test_fip               COMMAND xpanel_tests --test-suite=TestFIP                   WORKING_DIRECTORY ${_test_wd})
