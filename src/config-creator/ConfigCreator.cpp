@@ -31,6 +31,13 @@ namespace {
 
 	float poll_cb(float, float, int, void*) { return ConfigCreator::instance().poll(); }
 
+	int command_cb(XPLMCommandRef, XPLMCommandPhase phase, void* refcon)
+	{
+		if (phase == xplm_CommandBegin)
+			ConfigCreator::instance().on_command((size_t)refcon);
+		return 1; // never swallow the command, the sim has to execute it
+	}
+
 	int widget_cb(XPWidgetMessage msg, XPWidgetID widget, intptr_t p1, intptr_t p2)
 	{
 		return ConfigCreator::instance().on_widget_event(msg, widget, p1, p2);
@@ -82,6 +89,30 @@ void add_config_element(ConfigActions& actions, const std::string& device, Eleme
 		sections.erase("display" + id);
 		sections["multi_display" + id][condition] = "line=\"on_select:" + condition + "," + ref + "\"";
 		break;
+	}
+}
+
+void add_config_command(ConfigActions& actions, const std::string& device, const std::string& button, const std::string& command)
+{
+	actions[device]["button:id=\"" + button + "\""]["on_push"] =
+		"on_push=\"commandref:" + command + ":begin\"\non_release=\"commandref:" + command + ":end\"";
+}
+
+void collect_command_names(std::istream& in, bool is_obj, std::set<std::string>& names)
+{
+	for (std::string line; std::getline(in, line);)
+	{
+		if (is_obj && line.find("ATTR_manip_command") == std::string::npos)
+			continue;
+		std::stringstream tokens(line);
+		for (std::string token; tokens >> token;)
+		{
+			// the config syntax splits on ':', '|' and ',' so such names can't be written into the ini
+			if (token.find('/') != std::string::npos && token.find_first_of(":|,") == std::string::npos)
+				names.insert(token);
+			if (!is_obj)
+				break; // Commands.txt: the name is followed by a description
+		}
 	}
 }
 
@@ -251,6 +282,66 @@ void ConfigCreator::build_entries()
 	Logger(TLogLevel::logINFO) << "ConfigCreator: watching " << entries.size() << " datarefs" << std::endl;
 }
 
+// The SDK can't enumerate commands, so the names come from files and are checked with XPLMFindCommand.
+// shortcut: commands an aircraft plugin creates without using them in a .obj manipulator are not found
+void ConfigCreator::build_commands()
+{
+	std::set<std::string> names;
+	try
+	{
+		char system_path[512];
+		XPLMGetSystemPath(system_path);
+		std::ifstream list(std::filesystem::path(system_path) / "Resources" / "plugins" / "Commands.txt");
+		if (!list)
+			Logger(TLogLevel::logWARNING) << "ConfigCreator: Resources/plugins/Commands.txt not found" << std::endl;
+		collect_command_names(list, false, names);
+
+		char name[256], acf_path[512];
+		XPLMGetNthAircraftModel(0, name, acf_path);
+		const auto options = std::filesystem::directory_options::skip_permission_denied;
+		for (const auto& entry : std::filesystem::recursive_directory_iterator(std::filesystem::path(acf_path).parent_path(), options))
+		{
+			std::string ext = entry.path().extension().string();
+			if (ext == ".obj" || ext == ".OBJ")
+			{
+				std::ifstream obj(entry.path());
+				collect_command_names(obj, true, names);
+			}
+		}
+	}
+	catch (std::exception& e)
+	{
+		Logger(TLogLevel::logERROR) << "ConfigCreator: error while collecting commands: " << e.what() << std::endl;
+	}
+
+	commands.clear();
+	for (const auto& n : names)
+		if (XPLMCommandRef ref = XPLMFindCommand(n.c_str()))
+			commands.push_back({ ref, n });
+	Logger(TLogLevel::logINFO) << "ConfigCreator: watching " << commands.size() << " commands" << std::endl;
+}
+
+// command handlers are only registered while a capture is running
+void ConfigCreator::watch_commands(bool enable)
+{
+	if (enable == commands_watched)
+		return;
+	for (size_t i = 0; i < commands.size(); i++)
+	{
+		if (enable)
+			XPLMRegisterCommandHandler(commands[i].first, command_cb, 1, (void*)i);
+		else
+			XPLMUnregisterCommandHandler(commands[i].first, command_cb, 1, (void*)i);
+	}
+	commands_watched = enable;
+}
+
+void ConfigCreator::on_command(size_t command_index)
+{
+	if (std::find(fired.begin(), fired.end(), command_index) == fired.end())
+		fired.push_back(command_index);
+}
+
 void ConfigCreator::read_all(std::vector<double>& out)
 {
 	out.resize(owner.size());
@@ -338,6 +429,7 @@ void ConfigCreator::refresh_labels()
 void ConfigCreator::clear_captured()
 {
 	changed.clear();
+	fired.clear();
 	shown.clear();
 	for (auto& r : rows)
 		XPHideWidget(r.id);
@@ -346,14 +438,21 @@ void ConfigCreator::clear_captured()
 void ConfigCreator::start_capture()
 {
 	clear_captured();
+	if (commands_aircraft != aircraft_acf)
+	{
+		build_commands();
+		commands_aircraft = aircraft_acf;
+	}
 	read_all(prev);
 	capturing = true;
+	watch_commands(true);
 	set_status("Capturing: operate the control in the cockpit, then press Stop Capture");
 }
 
 void ConfigCreator::stop_capture()
 {
 	capturing = false;
+	watch_commands(false);
 	shown.clear();
 	// a value shown on a display is usually changed by turning a knob, so it may change many times
 	const bool is_display = (ElementType)type_sel.index >= ElementType::DISPLAY;
@@ -362,17 +461,25 @@ void ConfigCreator::stop_capture()
 			shown.push_back(kv.second);
 	std::sort(shown.begin(), shown.end(), [](const Candidate& a, const Candidate& b) {
 		return a.changes != b.changes ? a.changes < b.changes : a.name < b.name; });
+	if ((ElementType)type_sel.index == ElementType::BUTTON)
+	{
+		std::vector<Candidate> cmds; // commands go to the top of the list
+		for (size_t i : fired)
+			cmds.push_back({ commands[i].second, "", "", 0, true });
+		shown.insert(shown.begin(), cmds.begin(), cmds.end());
+	}
 
 	for (size_t i = 0; i < rows.size(); i++)
 	{
 		bool visible = i < shown.size();
 		if (visible)
-			XPSetWidgetDescriptor(rows[i].caption, (shown[i].name + "   " + shown[i].old_value + " -> " + shown[i].new_value).c_str());
+			XPSetWidgetDescriptor(rows[i].caption, (shown[i].is_command ? "command: " + shown[i].name :
+				shown[i].name + "   " + shown[i].old_value + " -> " + shown[i].new_value).c_str());
 		(visible ? XPShowWidget : XPHideWidget)(rows[i].id);
 		(visible ? XPShowWidget : XPHideWidget)(rows[i].caption);
 	}
 	set_status(shown.empty() ? "Nothing changed. Try again" :
-		"Pick the dataref for the selected element" + (shown.size() > rows.size() ? " (showing first " + std::to_string(rows.size()) + " of " + std::to_string(shown.size()) + ")" : ""));
+		"Pick the command or dataref for the selected element" + (shown.size() > rows.size() ? " (showing first " + std::to_string(rows.size()) + " of " + std::to_string(shown.size()) + ")" : ""));
 }
 
 void ConfigCreator::assign_candidate(size_t row)
@@ -388,8 +495,18 @@ void ConfigCreator::assign_candidate(size_t row)
 		return;
 	}
 	const std::string& element = names[element_sel.index];
-	add_config_element(actions, devices[dev_sel.index].id, type, element,
-		conditions.empty() ? "" : conditions[condition_sel.index], shown[row].name, shown[row].old_value, shown[row].new_value);
+	if (shown[row].is_command)
+	{
+		if (type != ElementType::BUTTON)
+		{
+			set_status("A command can only be assigned to a button");
+			return;
+		}
+		add_config_command(actions, devices[dev_sel.index].id, element, shown[row].name);
+	}
+	else
+		add_config_element(actions, devices[dev_sel.index].id, type, element,
+			conditions.empty() ? "" : conditions[condition_sel.index], shown[row].name, shown[row].old_value, shown[row].new_value);
 	set_status("Assigned " + shown[row].name + " to " + element);
 }
 
@@ -472,7 +589,7 @@ int ConfigCreator::on_widget_event(XPWidgetMessage msg, XPWidgetID, intptr_t p1,
 	else if (b == clear_btn.id)
 	{
 		clear_captured();
-		set_status("Captured datarefs cleared");
+		set_status("Captured list cleared");
 	}
 	else if (b == save_btn.id)
 		save();
@@ -508,6 +625,8 @@ void ConfigCreator::show()
 void ConfigCreator::hide()
 {
 	XPLMUnregisterFlightLoopCallback(poll_cb, NULL);
+	watch_commands(false);
+	capturing = false;
 	if (window)
 		XPHideWidget(window);
 }
