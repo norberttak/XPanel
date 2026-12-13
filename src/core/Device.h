@@ -81,6 +81,12 @@ struct PanelRotaryEncoder
 class Device
 {
 private:
+	template <class T> static std::vector<std::string> config_names(const std::vector<T>& elements)
+	{
+		std::vector<std::string> names;
+		for (auto& e : elements) names.push_back(e.config_name);
+		return names;
+	}
 	int compute_rotation_delta_with_overflow(unsigned char rot, unsigned char rot_old);
 protected:
 	ClassConfiguration config;
@@ -109,11 +115,13 @@ public:
 	TriggerType get_stored_light_state(std::string light_name);
 	std::vector<std::string> get_button_names()
 	{
-		std::vector<std::string> names;
-		for (auto& b : selectors) names.push_back(b.config_name);
+		std::vector<std::string> names = get_selector_names();
 		for (auto& b : buttons) names.push_back(b.config_name);
 		return names;
 	}
+	std::vector<std::string> get_selector_names() { return config_names(selectors); }
+	std::vector<std::string> get_light_names() { return config_names(lights); }
+	std::vector<std::string> get_display_names() { return config_names(panel_displays); }
 	ClassConfiguration& get_config()
 	{
 		return config;

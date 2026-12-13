@@ -80,12 +80,23 @@ Copy or link the `/tmp/xpanel-install/XPanel` directory into the X-Plane plugin 
 The *XPanel > Config Creator* menu item opens a window that helps to find the datarefs for a button. It needs X-Plane 12.
 
 1. Open the window and wait a few seconds. Datarefs that change on their own (time, position, ...) are ignored from now on.
-2. Select the device and the panel button with the `<` and `>` buttons.
-3. Press *Start Capture*, operate the control in the cockpit once, press *Stop Capture*.
-4. Click the dataref in the list that belongs to the control. The generated config is shown in the lower text area.
-5. Repeat for the other buttons, then press *Save*.
+2. Use the `<` and `>` buttons to select the device, the type (`button`, `light`, `display` or `multi_display`) and the element. For `multi_display` also select the switch position (*Select*) the line belongs to.
+3. Press *Start Capture*, operate the control in the cockpit, press *Stop Capture*. *Clear* empties the list of captured datarefs.
+4. Click the dataref in the list that belongs to the element. The generated config is shown in the lower text area.
+5. Repeat for the other elements, then press *Save*.
 
-*Save* writes the config into the plugin's `configs` folder (replacing the file that already matches the aircraft, or creating `<aircraft>.ini`). An existing file is first copied to `<name>.ini.bak-<date>-<time>`. Only the `on_push` action with the new dataref value is generated; edit the rest by hand. Commands are not captured yet.
+What is generated for the selected dataref:
+
+| Type | Generated config | What to do while capturing |
+| ---- | ---------------- | -------------------------- |
+| button | `on_push` with the new value | operate the control once |
+| light | `trigger_lit` with the new value, `trigger_unlit` with the old value | make the lamp turn **on** |
+| display | `line` | turn the knob that changes the value |
+| multi_display | `line` with `on_select` | turn the knob that changes the value |
+
+Select the type before you press *Stop Capture*: for buttons and lights a dataref that changed many times is treated as noise and not listed.
+
+*Save* writes the config into the plugin's `configs` folder (replacing the file that already matches the aircraft, or creating `<aircraft>.ini`). An existing file is first copied to `<name>.ini.bak-<date>-<time>`. Anything else (`on_release`, display options, ...) has to be added by hand. Commands are not captured yet.
 
 # Configuration
 ## Config options general description
